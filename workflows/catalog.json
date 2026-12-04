@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "flows": [
+    {
+      "id": "multi-agent-flow",
+      "name": "Multi-agent review (parallel + HITL)",
+      "description": "Triage -> parallel repo-ops + sec-audit (Path A) or finops (Path B) -> HITL approve/reject/reroute -> synthesize. Demonstrates parallel execution, tools, and reviewer RBAC across providers.",
+      "demoPrompt": "Review our AKS + Terraform stack for security issues and open PRs in contoso/agent-flow. Check package requests for CVEs.",
+      "features": ["parallel", "hitl", "reroute", "tools", "pathA_pathB"],
+      "defaultPath": "A",
+      "hitlReviewerRoles": ["App.Admin", "Agent.Admin", "Agent.SecurityAuditor"],
+      "workflowArtifacts": {
+        "azure": "cloud/azure/workflows/logic-app-standard/multi-agent-flow/workflow.json",
+        "aws": "cloud/aws/workflows/step-functions/multi-agent-flow.asl.json",
+        "gcp": "cloud/gcp/workflows/cloud-workflows/multi-agent-flow.yaml"
+      }
+    },
+    {
+      "id": "security-incident-flow",
+      "name": "Security incident (parallel findings + HITL)",
+      "description": "Triage -> parallel sec-audit + repo-ops -> HITL -> remediation synthesis. Demonstrates tool chips and security reviewer HITL.",
+      "demoPrompt": "Security incident: possible CVE in package urllib3 version 1.26.5 affecting contoso/platform-api. Assess severity and draft remediation.",
+      "features": ["parallel", "hitl", "tools", "cve-lookup", "repo-metrics"],
+      "defaultPath": "A",
+      "hitlReviewerRoles": ["App.Admin", "Agent.Admin", "Agent.SecurityAuditor"],
+      "workflowArtifacts": {
+        "azure": "cloud/azure/workflows/logic-app-standard/security-incident-flow/workflow.json",
+        "aws": "cloud/aws/workflows/step-functions/security-incident-flow.asl.json",
+        "gcp": "cloud/gcp/workflows/cloud-workflows/security-incident-flow.yaml"
+      }
+    },
+    {
+      "id": "finops-approval-flow",
+      "name": "FinOps spend approval (HITL budget)",
+      "description": "Triage -> finops analyst with cost estimator -> HITL budget approve/reject -> executive synthesis. Demonstrates structured HITL input.",
+      "demoPrompt": "Estimate monthly cost for cloud control plane and agent runtime for our platform. Cap recommendation at $50/mo.",
+      "features": ["hitl", "tools", "cost-estimator", "budgetCap"],
+      "defaultPath": "B",
+      "hitlReviewerRoles": ["App.Admin", "Agent.Admin"],
+      "workflowArtifacts": {
+        "azure": "cloud/azure/workflows/logic-app-standard/finops-approval-flow/workflow.json",
+        "aws": "cloud/aws/workflows/step-functions/finops-approval-flow.asl.json",
+        "gcp": "cloud/gcp/workflows/cloud-workflows/finops-approval-flow.yaml"
+      }
+    }
+  ]
+}

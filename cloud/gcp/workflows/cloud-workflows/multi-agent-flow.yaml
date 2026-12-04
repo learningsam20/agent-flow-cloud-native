@@ -1,0 +1,86 @@
+# Canonical multi-agent flow - GCP Cloud Workflows artifact
+main:
+  params: [args]
+  steps:
+    - init:
+        assign:
+          - runId: '${default(map.get(args, "runId"), "")}'
+          - message: '${default(map.get(args, "message"), "")}'
+          - path: '${default(map.get(args, "path_hint"), "A")}'
+          - cp: '${sys.get_env("CONTROL_PLANE_URL")}'
+    - triage:
+        call: http.post
+        args:
+          url: '${cp + "/internal/agents/triage-router-agent/invoke"}'
+          auth:
+            type: OIDC
+          body:
+            runId: '${runId}'
+            message: '${message}'
+        result: triageResult
+    - route:
+        switch:
+          - condition: '${path == "B"}'
+            next: finops
+        next: parallelAB
+    - parallelAB:
+        parallel:
+          branches:
+            - repo:
+                steps:
+                  - repoCall:
+                      call: http.post
+                      args:
+                        url: '${cp + "/internal/agents/repo-ops-agent/invoke"}'
+                        auth:
+                          type: OIDC
+                        body:
+                          runId: '${runId}'
+                          message: '${message}'
+                      result: repoResult
+            - sec:
+                steps:
+                  - secCall:
+                      call: http.post
+                      args:
+                        url: '${cp + "/internal/agents/sec-audit-agent/invoke"}'
+                        auth:
+                          type: OIDC
+                        body:
+                          runId: '${runId}'
+                          message: '${message}'
+                      result: secResult
+    - hitl:
+        call: http.post
+        args:
+          url: '${cp + "/internal/runs/" + runId + "/hitl-wait"}'
+          auth:
+            type: OIDC
+          body:
+            runId: '${runId}'
+        result: hitlResult
+        next: synth
+    - finops:
+        call: http.post
+        args:
+          url: '${cp + "/internal/agents/finops-analyst-agent/invoke"}'
+          auth:
+            type: OIDC
+          body:
+            runId: '${runId}'
+            message: '${message}'
+        result: finopsResult
+        next: hitl
+    - synth:
+        call: http.post
+        args:
+          url: '${cp + "/internal/agents/exec-synthesizer-agent/invoke"}'
+          auth:
+            type: OIDC
+          body:
+            runId: '${runId}'
+            message: '${message}'
+            triage: '${default(triageResult, null)}'
+        result: synthResult
+    - done:
+        return: '${synthResult}'

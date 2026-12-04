@@ -1,0 +1,324 @@
+{
+  "Comment": "Canonical multi-agent flow - AWS Standard workflow invoking the Agent Flow tool Lambda",
+  "StartAt": "Init",
+  "States": {
+    "Init": {
+      "Type": "Pass",
+      "Parameters": {
+        "runId.$": "$.runId",
+        "flowId.$": "$.flowId",
+        "message.$": "$.message",
+        "path.$": "$.pathHint",
+        "userOid.$": "$.userOid",
+        "roles.$": "$.roles",
+        "correlationId.$": "$.correlationId",
+        "hitlReviewerOids.$": "$.hitlReviewerOids",
+        "hitlReviewerRoles.$": "$.hitlReviewerRoles"
+      },
+      "ResultPath": "$.ctx",
+      "Next": "Triage"
+    },
+    "Triage": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "agent",
+          "agentId": "triage-router-agent",
+          "nodeId": "Node1_Triage",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "message.$": "$.ctx.message",
+          "correlationId.$": "$.ctx.correlationId",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "ResultPath": "$.triage",
+      "Next": "RoutePath",
+      "TimeoutSeconds": 180,
+      "Retry": [
+        {
+          "ErrorEquals": ["ThrottlingException", "TooManyRequestsException", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ]
+    },
+    "RoutePath": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.ctx.path", "StringEquals": "B", "Next": "FinOps"}
+      ],
+      "Default": "ParallelAB"
+    },
+    "ParallelAB": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "RepoOps",
+          "States": {
+            "RepoOps": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${AGENT_LAMBDA_ARN}",
+                "Payload": {
+                  "mode": "agent",
+                  "agentId": "repo-ops-agent",
+                  "nodeId": "Invoke_Repo_Ops",
+                  "runId.$": "$.ctx.runId",
+                  "flowId.$": "$.ctx.flowId",
+                  "message.$": "$.ctx.message",
+                  "prior.$": "$.triage.Payload",
+                  "correlationId.$": "$.ctx.correlationId",
+                  "executionArn.$": "$$.Execution.Id"
+                }
+              },
+              "End": true,
+              "TimeoutSeconds": 180,
+              "Retry": [
+                {
+                  "ErrorEquals": ["ThrottlingException", "TooManyRequestsException", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "StartAt": "SecAudit",
+          "States": {
+            "SecAudit": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${AGENT_LAMBDA_ARN}",
+                "Payload": {
+                  "mode": "agent",
+                  "agentId": "sec-audit-agent",
+                  "nodeId": "Invoke_Sec_Audit",
+                  "runId.$": "$.ctx.runId",
+                  "flowId.$": "$.ctx.flowId",
+                  "message.$": "$.ctx.message",
+                  "prior.$": "$.triage.Payload",
+                  "correlationId.$": "$.ctx.correlationId",
+                  "executionArn.$": "$$.Execution.Id"
+                }
+              },
+              "End": true,
+              "TimeoutSeconds": 180,
+              "Retry": [
+                {
+                  "ErrorEquals": ["ThrottlingException", "TooManyRequestsException", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.parallel",
+      "Next": "JoinPathA"
+    },
+    "JoinPathA": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "join",
+          "nodeId": "Join_Parallel_PathA",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "repo.$": "$.parallel[0].Payload",
+          "sec.$": "$.parallel[1].Payload",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "ResultPath": "$.join",
+      "Next": "HITL"
+    },
+    "FinOps": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "agent",
+          "agentId": "finops-analyst-agent",
+          "nodeId": "Node3C_FinOps",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "message.$": "$.ctx.message",
+          "prior.$": "$.triage.Payload",
+          "correlationId.$": "$.ctx.correlationId",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "ResultPath": "$.finops",
+      "Next": "SkipPathAJoin",
+      "TimeoutSeconds": 180,
+      "Retry": [
+        {
+          "ErrorEquals": ["ThrottlingException", "TooManyRequestsException", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ]
+    },
+    "SkipPathAJoin": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "skip",
+          "nodeId": "Join_Parallel_PathA",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "ResultPath": "$.joinSkipped",
+      "Next": "HITL"
+    },
+    "HITL": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "hitl-wait",
+          "nodeId": "Wait_For_HITL_Callback",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "message.$": "$.ctx.message",
+          "reviewerOids.$": "$.ctx.hitlReviewerOids",
+          "reviewerRoles.$": "$.ctx.hitlReviewerRoles",
+          "taskToken.$": "$$.Task.Token",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "HeartbeatSeconds": 86400,
+      "ResultPath": "$.hitl",
+      "Next": "HITLBranch"
+    },
+    "HITLBranch": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.hitl.decision", "StringEquals": "approve", "Next": "Synthesize"},
+        {"Variable": "$.hitl.decision", "StringEquals": "reroute", "Next": "Reroute"}
+      ],
+      "Default": "Reject"
+    },
+    "Synthesize": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "agent",
+          "agentId": "exec-synthesizer-agent",
+          "nodeId": "Node5_Synthesize",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "message.$": "States.Format('{} | HITL notes: {}', $.ctx.message, $.hitl.notes)",
+          "prior.$": "$.hitl",
+          "correlationId.$": "$.ctx.correlationId",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "ResultPath": "$.synth",
+      "Next": "FinalApproved",
+      "TimeoutSeconds": 180,
+      "Retry": [
+        {
+          "ErrorEquals": ["ThrottlingException", "TooManyRequestsException", "Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ]
+    },
+    "FinalApproved": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "final",
+          "nodeId": "Final_Approved",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "status": "Succeeded",
+          "branch": "approve",
+          "output.$": "$.synth.Payload",
+          "hitl.$": "$.hitl",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "End": true
+    },
+    "Reject": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "final",
+          "nodeId": "Final_Rejected",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "status": "Cancelled",
+          "branch": "reject",
+          "reason.$": "$.hitl.notes",
+          "hitl.$": "$.hitl",
+          "skipNodes": ["Node5_Synthesize", "Final_Approved"],
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "End": true
+    },
+    "Reroute": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${AGENT_LAMBDA_ARN}",
+        "Payload": {
+          "mode": "reroute",
+          "nodeId": "Wait_For_HITL_Callback",
+          "runId.$": "$.ctx.runId",
+          "flowId.$": "$.ctx.flowId",
+          "path.$": "$.hitl.pathOverride",
+          "notes.$": "$.hitl.notes",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "ResultPath": "$.reroute",
+      "Next": "SetReroutePath"
+    },
+    "SetReroutePath": {
+      "Type": "Pass",
+      "Parameters": {
+        "runId.$": "$.ctx.runId",
+        "flowId.$": "$.ctx.flowId",
+        "message.$": "$.ctx.message",
+        "path.$": "$.hitl.pathOverride",
+        "userOid.$": "$.ctx.userOid",
+        "roles.$": "$.ctx.roles",
+        "correlationId.$": "$.ctx.correlationId",
+        "hitlReviewerOids.$": "$.ctx.hitlReviewerOids",
+        "hitlReviewerRoles.$": "$.ctx.hitlReviewerRoles"
+      },
+      "ResultPath": "$.ctx",
+      "Next": "RoutePath"
+    }
+  }
+}
