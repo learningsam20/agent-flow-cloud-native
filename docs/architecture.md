@@ -7,7 +7,7 @@ Provide the same agentic workflow experience across Azure, AWS, and GCP with a s
 ## Design principles
 
 1. **Shared UX, native runtime**. UI, run schema, HITL semantics, history, and RBAC are shared. Agent/runtime/orchestration/storage services are provider-native.
-2. **No simulation**. Provider adapters perform real SDK/API calls. Missing configuration returns explicit errors.
+2. **Provider-native execution.** Provider adapters perform real SDK/API calls. Missing configuration returns explicit errors.
 3. **Strict env config**. All provider selection, endpoints, IDs, ARNs, secrets, and feature flags come from `.env`.
 4. **Free-tier-first**. Default to free/always-free/consumption tiers for dev; document paid components and guardrails.
 5. **Canonical workflow contract**. Workflow definitions have provider artifacts, but normalized run/graph/HITL state is common.

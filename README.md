@@ -13,7 +13,7 @@ The same workflow semantics, run model, HITL controls, and web app are used acro
   - **AWS**: Amazon Bedrock Converse + Step Functions Standard + Lambda (on-demand) + API Gateway HTTP API + DynamoDB on-demand with TTL + CloudWatch.
   - **GCP**: Vertex AI + Cloud Workflows + Cloud Functions/Run + API Gateway + Firestore (Spark) + Cloud Logging/Trace.
 - **Strict env config**: all endpoints, IDs, secrets, and deployment selectors come from `.env`.
-- **No simulation**: providers call real cloud APIs/SDKs; missing config fails clearly.
+- **Provider-native execution**: providers call real cloud APIs/SDKs; missing configuration fails with explicit errors.
 - **Free-tier-first**: all provider stacks default to consumption/always-free tiers where available; BOM docs call out paid-risk components.
 
 ## Repository layout
@@ -80,20 +80,22 @@ npm run dev -- --port ${WEBAPP_FRONTEND_PORT:-5748}
 - Workflow deployment IDs/trigger URLs/ARNs/resource names are passed as env JSON maps where needed.
 - Secrets must never be committed; `.env.example` contains names only.
 
-## Cloud docs
+## Cloud documentation
 
-| Cloud | Tech | BOM/Free tier | Deployment | Security | Setup |
-|---|---|---|---|---|---|
-| Azure | [tech](cloud/azure/docs/tech.md) | [bom](cloud/azure/docs/bom.md) | [deployment](cloud/azure/docs/deployment.md) | [security](cloud/azure/docs/security.md) | [setup](cloud/azure/docs/setup.md) |
-| AWS | [tech](cloud/aws/docs/tech.md) | [bom](cloud/aws/docs/bom.md) | [deployment](cloud/aws/docs/deployment.md) | [security](cloud/aws/docs/security.md) | [setup](cloud/aws/docs/setup.md) |
-| GCP | [tech](cloud/gcp/docs/tech.md) | [bom](cloud/gcp/docs/bom.md) | [deployment](cloud/gcp/docs/deployment.md) | [security](cloud/gcp/docs/security.md) | [setup](cloud/gcp/docs/setup.md) |
+Each cloud is self-contained. Start with that cloud's landing README, which follows the same sections: best-fit services, architecture, docs, and assets.
+
+| Cloud | Landing README | Tech | BOM | Deployment | Security | Setup |
+|---|---|---|---|---|---|---|
+| Azure | [cloud/azure/README.md](cloud/azure/README.md) | [tech](cloud/azure/docs/tech.md) | [bom](cloud/azure/docs/bom.md) | [deployment](cloud/azure/docs/deployment.md) | [security](cloud/azure/docs/security.md) | [setup](cloud/azure/docs/setup.md) |
+| AWS | [cloud/aws/README.md](cloud/aws/README.md) | [tech](cloud/aws/docs/tech.md) | [bom](cloud/aws/docs/bom.md) | [deployment](cloud/aws/docs/deployment.md) | [security](cloud/aws/docs/security.md) | [setup](cloud/aws/docs/setup.md) |
+| GCP | [cloud/gcp/README.md](cloud/gcp/README.md) | [tech](cloud/gcp/docs/tech.md) | [bom](cloud/gcp/docs/bom.md) | [deployment](cloud/gcp/docs/deployment.md) | [security](cloud/gcp/docs/security.md) | [setup](cloud/gcp/docs/setup.md) |
 
 Comparative summary of how each provider implements the core capabilities:
 
 | Capability | Azure | AWS | GCP |
 |---|---|---|---|
 | **Agent runtime** | Foundry Prompt Agents / Agent Service | Bedrock Converse / AgentCore | Vertex AI / Agent Engine |
-| **Models** | usage-based tokens; no always-free LLM | `nvidia.nemotron-nano-9b-v2` / Haiku-class | Gemini models / usage-based |
+| **Models** | Usage-based; no always-free model tier | `nvidia.nemotron-nano-9b-v2` / Haiku-class | Gemini models / usage-based |
 | **Orchestration** | Logic Apps Consumption | **Step Functions Standard** (Lambda task states + `waitForTaskToken` HITL) | Cloud Workflows |
 | **Tool execution** | Azure Functions (Y1) / MCP | Lambda (Bedrock Converse tool handler) / MCP | Cloud Functions / Cloud Run / MCP |
 | **History/state store** | Cosmos DB Free Tier (1000 RU/s, 25 GB) | **DynamoDB on-demand** (25 GB + TTL on `expiresAt`) | Firestore (Spark quota) |
@@ -106,68 +108,91 @@ Local architecture diagrams (Mermaid - visualize workflow in each cloud):
 
 ```mermaid
 flowchart TD
-    subgraph UI["UI Layer\nhttp://localhost:5748"]
-        direction TB
-        UI -->|API calls| AP["FastAPI Control Plane\nhttp://localhost:5749"]
+    subgraph Client["Client"]
+        Browser["Browser UI<br/>localhost:5748"]
     end
-    subgraph AWS["AWS Stack\n<aws-region>, account <aws-account-id>"]
-        direction TB
-        AP -->|trigger_workflow()| SFN["Step Functions\n3 Standard state machines"]
-        SFN -->|Lambda task states| LAMBDA["Lambda\nagent-flow-agent-tools-dev"]
-        LAMBDA -->|Bedrock Converse| BEDROCK["Bedrock Runtime\nnvidia.nemotron-nano-9b-v2"]
-        LAMBDA -->|DynamoDB r/w| DD["DynamoDB\nagentflow-runs / checkpoints / learnings"]
-        SFN -->|HITL task token| TF["Task Token\n$.Task.Token"]
+    subgraph Control["Shared control plane"]
+        API["FastAPI<br/>localhost:5749"]
     end
-    style UI fill:#f9f9f9,stroke:#333,stroke-width:1px
+    subgraph AWS["AWS"]
+        SFN["Step Functions<br/>Standard state machines"]
+        Lambda["Lambda<br/>agent tool handler"]
+        Bedrock["Bedrock Converse<br/>Nemotron"]
+        DDB["DynamoDB<br/>runs / checkpoints / learnings"]
+        Token["HITL task token"]
+    end
+    Browser -->|API calls| API
+    API -->|trigger workflow| SFN
+    SFN -->|invoke| Lambda
+    Lambda -->|Converse| Bedrock
+    Lambda -->|read/write| DDB
+    SFN -->|wait for callback| Token
+    style Client fill:#f9f9f9,stroke:#333,stroke-width:1px
+    style Control fill:#f9f9f9,stroke:#333,stroke-width:1px
     style AWS fill:#e8f5e9,stroke:#333,stroke-width:1px
-    style LAMBDA fill:#bbdefb,stroke:#333,stroke-width:1px
+    style Lambda fill:#bbdefb,stroke:#333,stroke-width:1px
 ```
 
 ```mermaid
 flowchart TD
-    subgraph UI["UI Layer\nhttp://localhost:5748"]
-        direction TB
-        UI -->|API calls| AP["FastAPI Control Plane\nhttp://localhost:5749"]
+    subgraph Client["Client"]
+        Browser["Browser UI<br/>localhost:5748"]
     end
-    subgraph AZ["Azure Stack"]
-        direction TB
-        AP -->|trigger_workflow()| LA["Logic Apps\n3 canonical workflows"]
-        LA -->|Function calls| AZF["Azure Functions\n(Y1 Consumption)"]
-        AZF -->|managed identity| CKV["Cosmos DB\nruns/checkpoints/learnings"]
-        LA -->|HITL task| TM["Manual task approval\nKeycloak / email"]
+    subgraph Control["Shared control plane"]
+        API["FastAPI<br/>localhost:5749"]
     end
-    style UI fill:#f9f9f9,stroke:#333,stroke-width:1px
+    subgraph AZ["Azure"]
+        LA["Logic Apps Consumption<br/>canonical workflows"]
+        Func["Azure Functions<br/>Y1 Consumption"]
+        Cosmos["Cosmos DB<br/>runs / checkpoints / learnings"]
+        Approval["Manual approval<br/>Keycloak / email"]
+    end
+    Browser -->|API calls| API
+    API -->|trigger workflow| LA
+    LA -->|invoke| Func
+    Func -->|managed identity| Cosmos
+    LA -->|wait for approval| Approval
+    style Client fill:#f9f9f9,stroke:#333,stroke-width:1px
+    style Control fill:#f9f9f9,stroke:#333,stroke-width:1px
     style AZ fill:#e8f5e9,stroke:#333,stroke-width:1px
-    style AZF fill:#bbdefb,stroke:#333,stroke-width:1px
+    style Func fill:#bbdefb,stroke:#333,stroke-width:1px
 ```
 
 ```mermaid
 flowchart TD
-    subgraph UI["UI Layer\nhttp://localhost:5748"]
-        direction TB
-        UI -->|API calls| AP["FastAPI Control Plane\nhttp://localhost:5749"]
+    subgraph Client["Client"]
+        Browser["Browser UI<br/>localhost:5748"]
     end
-    subgraph GC["GCP Stack\nproject <gcp-project-id>, <gcp-location>"]
-        direction TB
-        AP -->|trigger_workflow()| CW["Cloud Workflows\n3 canonical workflows"]
-        CW -->|HTTP call| CF["Cloud Functions/Run\ntool handler"]
-        CF -->|Vertex AI| VI["Vertex AI\nmodel endpoint"]
-        CF -->|Firestore r/w| FS["Firestore\nruns/checkpoints/learnings"]
-        CW -->|task token| MT["Manual task\ncallback"]
+    subgraph Control["Shared control plane"]
+        API["FastAPI<br/>localhost:5749"]
     end
-    style UI fill:#f9f9f9,stroke:#333,stroke-width:1px
+    subgraph GC["GCP"]
+        CW["Cloud Workflows<br/>canonical workflows"]
+        Func["Cloud Functions / Run<br/>tool handler"]
+        Vertex["Vertex AI<br/>model endpoint"]
+        Firestore["Firestore<br/>runs / checkpoints / learnings"]
+        Callback["Manual approval callback"]
+    end
+    Browser -->|API calls| API
+    API -->|trigger workflow| CW
+    CW -->|HTTP call| Func
+    Func -->|generate content| Vertex
+    Func -->|read/write| Firestore
+    CW -->|wait for callback| Callback
+    style Client fill:#f9f9f9,stroke:#333,stroke-width:1px
+    style Control fill:#f9f9f9,stroke:#333,stroke-width:1px
     style GC fill:#e8f5e9,stroke:#333,stroke-width:1px
-    style CF fill:#bbdefb,stroke:#333,stroke-width:1px
+    style Func fill:#bbdefb,stroke:#333,stroke-width:1px
 ```
 
-Generic docs: [spec](docs/spec.md), [architecture](docs/architecture.md), [workflow spec](docs/workflow-spec.md), [security](docs/security.md).
+Project docs: [spec](docs/spec.md), [requirements](docs/requirements.md), [architecture](docs/architecture.md), [workflow spec](docs/workflow-spec.md), [security](docs/security.md).
 
 ## Free-tier-first policy
 
 The platform defaults to free/low-cost tiers where available and calls out unavoidable paid usage.
 
 - **Azure**: Functions Y1, Logic Apps Consumption, Cosmos Free Tier, APIM Consumption, Key Vault Standard, App Insights/LAW basic retention; Foundry/model tokens are usage-based.
-- **AWS**: Lambda/DynamoDB/CloudWatch always-free allowances, Step Functions free tier/low-cost transitions, Bedrock pay-per-use (no always-free LLM); use smallest/cheapest model for dev.
+- **AWS**: Lambda/DynamoDB/CloudWatch always-free allowances, Step Functions free tier/low-cost transitions, and Bedrock pay-per-use (no always-free model tier); use the lowest-cost suitable model for development.
 - **GCP**: Cloud Functions/Firestore/Cloud Logging/Cloud Build free allowances, Workflows free tier/low-cost steps, Vertex AI/Agent Engine usage-based; use small Gemini/low quota dev settings.
 
 See cloud BOM docs for exact limits and paid-risk controls.

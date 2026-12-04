@@ -1,6 +1,6 @@
 # AWS Deploy (real resources)
 
-No simulation. The scripts create real AWS resources in the account selected by `.env` (`AWS_PROFILE=<profile>` locally).
+The scripts create real AWS resources in the account selected by `.env` (`AWS_PROFILE=<profile>` locally).
 
 ## Commands
 

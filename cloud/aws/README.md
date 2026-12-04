@@ -1,23 +1,23 @@
-# AWS - Agent Flow
+# AWS — Agent Flow
 
-Provider-native implementation for Agent Flow on AWS.
+Provider-native implementation of Agent Flow on Amazon Web Services. The shared UI and control plane live in `app/`; this folder owns AWS execution, infrastructure, and documentation.
 
 ## Best-fit services
 
 | Capability | AWS service | Free/low-cost note |
 |---|---|---|
-| Agent runtime | Bedrock Agents / AgentCore runtime / Converse | Bedrock is pay-per-use; no always-free LLM |
-| Orchestration | Step Functions | 4,000 state transitions/month free tier (12 months historically) / low-cost Standard |
-| Tools | Lambda | 1M requests + 400k GB-s always free |
-| API edge | API Gateway HTTP API / REST | HTTP API low cost; free tier limited by account age |
-| State | DynamoDB | 25 GB + 25 RCU/WCU always free |
-| Secrets | Secrets Manager / SSM Parameter Store | SSM standard params free; Secrets Manager per secret/month |
-| Identity | IAM roles, Cognito/Workforce IdP federation via Keycloak | Prefer IAM roles; avoid long-lived keys |
-| Observability | CloudWatch Logs/Metrics/X-Ray | always-free/basic allowances; control retention |
+| Agent runtime | Bedrock Agents / AgentCore runtime / Converse | Pay-per-use; no always-free model tier |
+| Orchestration | Step Functions | Standard workflows; 4,000 state transitions/month free tier where eligible |
+| Tools | Lambda | 1M requests and 400k GB-s always free |
+| API edge | API Gateway HTTP API / REST | HTTP API is low cost; free-tier eligibility depends on account age |
+| State | DynamoDB | 25 GB storage and 25 RCU/WCU always free |
+| Secrets | Secrets Manager / SSM Parameter Store | SSM standard parameters are free; Secrets Manager is billed per secret/month |
+| Identity | IAM roles, Cognito/Workforce IdP federation via Keycloak | IAM roles preferred; avoid long-lived keys |
+| Observability | CloudWatch Logs/Metrics/X-Ray | Always-free/basic allowances; control retention |
 
-## Architecture diagram (from docs/images)
+## Architecture
 
-![AWS Workflow](docs/images/aws-flow.png)
+![AWS workflow](docs/images/aws-flow.png)
 
 ## Docs
 
@@ -27,10 +27,18 @@ Provider-native implementation for Agent Flow on AWS.
 - [Security architecture](docs/security.md)
 - [Setup](docs/setup.md)
 - [Deploy commands](docs/deploy.md)
+- [Project spec (Azure-first)](../../docs/spec.md)
+- [Requirements](../../docs/requirements.md)
 
 ## Assets
 
-- [Scripts](scripts/) - DynamoDB provisioning, Lambda + Step Functions deploy, validation.
-- [Infrastructure](infra/) - AWS infra notes and deployment resources.
-- [Lambda source](lambda/agent-tools/handler.py) - packaged tool handler.
-- [Docs](docs/) - images and provider docs.
+- [Scripts](scripts/) — DynamoDB provisioning, Lambda and Step Functions deployment, and validation.
+- [Infrastructure](infra/) — AWS infrastructure notes and deployment resources.
+- [Workflows](workflows/) — Step Functions ASL definitions.
+- [Tools](lambda/agent-tools/handler.py) — packaged Lambda tool handler.
+- [Docs](docs/) — provider documentation and images.
+
+## See also
+
+- [Cloud index](../README.md)
+- [Root README](../../README.md)

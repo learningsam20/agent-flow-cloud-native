@@ -7,15 +7,15 @@
 | Firestore | Native mode | free quota | reads/writes at scale | cache, small docs, TTL cleanup |
 | Secret Manager | only needed secrets | low per access/version | secret sprawl | consolidate config |
 | Cloud Logging/Trace | basic | free allotment | verbose logs | retention limits, sampling |
-| Vertex AI / Agent Engine | pay-per-use | **no always-free LLM** | token/runtime spend | small Gemini model, quotas |
+| Vertex AI / Agent Engine | Pay-per-use | **No always-free model tier** | Token/runtime spend | Small Gemini model and quotas |
 
 ## Guardrails
 
 - Set Cloud Billing budgets/alerts.
-- Use small dev model (`GCP_VERTEX_MODEL=gemini-2.0-flash-001` or cheaper available).
+- Use a small development model (`GCP_VERTEX_MODEL=gemini-2.0-flash-001` or the lowest-cost suitable model).
 - Restrict service account roles to least privilege.
 
-## Deployed assets (from agent-flow-GCP migration)
+## Deployed assets
 
 - **Cloud Workflows**: 3 canonical workflows (`multi-agent-flow`, `security-incident-flow`, `finops-approval-flow`)
 - **Cloud Functions/Run**: tool handler pattern, ADC authentication

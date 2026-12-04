@@ -1,8 +1,6 @@
 # Cloud Folders
 
-Each cloud is self-contained under `cloud/<provider>/`. Use the cloud-specific
-README for the authoritative setup, scripts, docs, and infrastructure for that
-provider.
+Each cloud is self-contained under `cloud/<provider>/`. Every landing README uses the same sections: best-fit services, architecture, docs, and assets. Use the provider README as the authoritative entry point for setup, scripts, docs, and infrastructure.
 
 | Cloud | README | Scripts | Docs | Infrastructure |
 |---|---|---|---|---|
@@ -14,7 +12,7 @@ provider.
 
 - **`cloud/<provider>/README.md`**: entry point for that provider.
 - **`cloud/<provider>/scripts/`**: provider lifecycle and deployment scripts.
-- **`cloud/<provider>/docs/`**: provider-specific design, images, and legacy notes.
+- **`cloud/<provider>/docs/`**: provider-specific documentation and images.
 - **`cloud/<provider>/infra/`**: Terraform, Helm, Keycloak, APIM, and other IaC.
 - **`cloud/<provider>/workflows/`**: provider-native workflow definitions (Logic Apps, Step Functions, Cloud Workflows).
 - **`cloud/aws/lambda/`**: AWS Lambda tool source packaged by the deploy script.

@@ -8,7 +8,7 @@ Each flow:
 
 - `id`: stable slug
 - `name`, `description`, `demoPrompt`
-- `features`: `parallel`, `hitl`, `tools`, `reroute`, etc.
+- `features`: `parallel`, `hitl`, `tools`, `reroute`, and related flags.
 - `defaultPath`
 - `hitlReviewerRoles`
 - `workflowArtifacts`: per-provider artifact path/name

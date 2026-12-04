@@ -1,6 +1,6 @@
 # GCP Deploy (manual, real resources)
 
-No simulation. Create real GCP resources and wire env vars:
+Create real GCP resources and wire environment variables:
 
 1. **APIs**: enable Vertex AI, Workflows, Workflow Executions, Firestore, Secret Manager, Logging.
 2. **Service account**: least privilege for Vertex predict, Workflows execute, Firestore read/write, logging.

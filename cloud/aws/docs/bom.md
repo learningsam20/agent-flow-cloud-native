@@ -2,8 +2,8 @@
 
 | Component | Dev choice | Free/low-cost note | Paid risk | Control |
 |---|---:|---|---|---|
-| Bedrock Converse / Agents | `nvidia.nemotron-nano-9b-v2`, low token limits | Pay-per-use; no always-free LLM | Token spend | Set budgets, small `maxTokens`, use Bedrock guardrails |
-| Step Functions | **Standard** workflows for HITL/callback patterns (not Express) | **4,000 state transitions/month free tier** in eligible accounts; deployed state machines own execution, local orchestrator skipped | High transition counts | Keep flows small, avoid tight polling loops; local runs stay in-app |
+| Bedrock Converse / Agents | `nvidia.nemotron-nano-9b-v2`, low token limits | Pay-per-use; no always-free model tier | Token spend | Set budgets and small `maxTokens`; use Bedrock guardrails |
+| Step Functions | **Standard** workflows for HITL/callback patterns (not Express) | **4,000 state transitions/month free tier** in eligible accounts; deployed state machines own execution and skip the local orchestrator | High transition counts | Keep flows small and avoid tight polling loops; local runs stay in-app |
 | Lambda / tool adapters | On-demand (`agent-flow-agent-tools-<env>`) | **Free tier**: 1M invocations + 400k GB-s/mo | Invocation + duration + retention | Timeouts, memory caps (256 MB default); enable X-Ray only in dev |
 | DynamoDB | On-demand tables, PK `id`, TTL on `expiresAt` (default 30 days via `AWS_DYNAMODB_TTL_DAYS`) | **Free-tier eligible**: 25 GB storage, 200 RCU/WCU/day; on-demand avoids idle capacity | Read/write spikes / long retention | TTL, on-demand, budget alarms; purge `expiresAt` after use |
 | Secrets Manager / SSM | SSM Parameter Store standard where possible | SSM standard params free; Secrets Manager per secret/month | Secret sprawl | Consolidate secrets, prefer SSM for simple values; avoid committing plaintext |

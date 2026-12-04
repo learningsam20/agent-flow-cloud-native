@@ -2,7 +2,7 @@
 
 ## Deployment units
 
-- Shared UI/API/agents/catalog in the repo root. The FastAPI control plane can run locally or on ECS/Fargate, App Runner, EC2, etc.
+- Shared UI/API/agents/catalog in the repo root. The FastAPI control plane can run locally or on ECS/Fargate, App Runner, EC2, or another container runtime.
 - `cloud/aws/lambda/agent-tools/handler.py`: one real tool Lambda that calls Bedrock Converse and writes run/node state to DynamoDB.
 - `cloud/aws/workflows/step-functions/*.asl.json`: three Standard state machines that invoke the Lambda (including `waitForTaskToken` for HITL).
 
@@ -42,7 +42,7 @@ python scripts/common/validate-env.py
 
 ## Console visibility
 
-You can see the deployments in the AWS console:
+Deployments are visible in the AWS console:
 
 - Lambda → `agent-flow-agent-tools-<env>`
 - Step Functions → State machines → `agent-flow-multi-agent-flow-<env>`, `agent-flow-security-incident-flow-<env>`, `agent-flow-finops-approval-flow-<env>`
