@@ -104,85 +104,51 @@ Comparative summary of how each provider implements the core capabilities:
 | **Observability** | App Insights + Log Analytics | CloudWatch Logs/Metrics/X-Ray | Cloud Logging/Trace/Monitoring |
 | **API edge** | API Management Consumption (1M calls/mo free) | API Gateway HTTP API | API Gateway / Apigee (optional) |
 
-Local architecture diagrams (Mermaid - visualize workflow in each cloud):
+Logical architecture (provider-neutral). Each provider implements the execution layer with its native services; cloud-specific diagrams are in the cloud landing READMEs.
 
 ```mermaid
-flowchart TD
+flowchart TB
     subgraph Client["Client"]
         Browser["Browser UI<br/>localhost:5748"]
     end
-    subgraph Control["Shared control plane"]
-        API["FastAPI<br/>localhost:5749"]
-    end
-    subgraph AWS["AWS"]
-        SFN["Step Functions<br/>Standard state machines"]
-        Lambda["Lambda<br/>agent tool handler"]
-        Bedrock["Bedrock Converse<br/>Nemotron"]
-        DDB["DynamoDB<br/>runs / checkpoints / learnings"]
-        Token["HITL task token"]
-    end
-    Browser -->|API calls| API
-    API -->|trigger workflow| SFN
-    SFN -->|invoke| Lambda
-    Lambda -->|Converse| Bedrock
-    Lambda -->|read/write| DDB
-    SFN -->|wait for callback| Token
-    style Client fill:#f9f9f9,stroke:#333,stroke-width:1px
-    style Control fill:#f9f9f9,stroke:#333,stroke-width:1px
-    style AWS fill:#e8f5e9,stroke:#333,stroke-width:1px
-    style Lambda fill:#bbdefb,stroke:#333,stroke-width:1px
-```
 
-```mermaid
-flowchart TD
-    subgraph Client["Client"]
-        Browser["Browser UI<br/>localhost:5748"]
-    end
-    subgraph Control["Shared control plane"]
+    subgraph Control["Shared control plane (app/)"]
         API["FastAPI<br/>localhost:5749"]
+        Auth["Keycloak OIDC<br/>JWT + role ACL"]
+        Adapter["Provider adapter<br/>CLOUD_PROVIDER"]
+        Catalog["Canonical catalog<br/>workflows/catalog.json"]
     end
-    subgraph AZ["Azure"]
-        LA["Logic Apps Consumption<br/>canonical workflows"]
-        Func["Azure Functions<br/>Y1 Consumption"]
-        Cosmos["Cosmos DB<br/>runs / checkpoints / learnings"]
-        Approval["Manual approval<br/>Keycloak / email"]
-    end
-    Browser -->|API calls| API
-    API -->|trigger workflow| LA
-    LA -->|invoke| Func
-    Func -->|managed identity| Cosmos
-    LA -->|wait for approval| Approval
-    style Client fill:#f9f9f9,stroke:#333,stroke-width:1px
-    style Control fill:#f9f9f9,stroke:#333,stroke-width:1px
-    style AZ fill:#e8f5e9,stroke:#333,stroke-width:1px
-    style Func fill:#bbdefb,stroke:#333,stroke-width:1px
-```
 
-```mermaid
-flowchart TD
-    subgraph Client["Client"]
-        Browser["Browser UI<br/>localhost:5748"]
+    subgraph Provider["Provider-native execution (cloud/<provider>)"]
+        Orchestrator["Managed orchestrator<br/>Logic Apps / Step Functions / Cloud Workflows"]
+        ToolHandler["Tool compute<br/>Functions / Lambda / Cloud Functions"]
+        Model["Managed model<br/>Foundry / Bedrock / Vertex AI"]
+        State["Durable state<br/>Cosmos DB / DynamoDB / Firestore"]
+        HITL["HITL approval<br/>manual task / callback"]
     end
-    subgraph Control["Shared control plane"]
-        API["FastAPI<br/>localhost:5749"]
+
+    subgraph Platform["Cross-cutting"]
+        Secrets["Secret manager<br/>Key Vault / Secrets Manager / Secret Manager"]
+        Observability["Observability<br/>App Insights / CloudWatch / Cloud Logging"]
     end
-    subgraph GC["GCP"]
-        CW["Cloud Workflows<br/>canonical workflows"]
-        Func["Cloud Functions / Run<br/>tool handler"]
-        Vertex["Vertex AI<br/>model endpoint"]
-        Firestore["Firestore<br/>runs / checkpoints / learnings"]
-        Callback["Manual approval callback"]
-    end
-    Browser -->|API calls| API
-    API -->|trigger workflow| CW
-    CW -->|HTTP call| Func
-    Func -->|generate content| Vertex
-    Func -->|read/write| Firestore
-    CW -->|wait for callback| Callback
+
+    Browser -->|HTTPS| API
+    API -->|validate token| Auth
+    API -->|select provider| Adapter
+    Adapter -->|read catalog| Catalog
+    Adapter -->|delegate execution| Orchestrator
+    Orchestrator -->|invoke tool| ToolHandler
+    ToolHandler -->|inference| Model
+    ToolHandler -->|read/write| State
+    Orchestrator -->|pause / resume / approve| HITL
+    ToolHandler -.->|credentials| Secrets
+    API -.->|telemetry| Observability
+    ToolHandler -.->|telemetry| Observability
     style Client fill:#f9f9f9,stroke:#333,stroke-width:1px
-    style Control fill:#f9f9f9,stroke:#333,stroke-width:1px
-    style GC fill:#e8f5e9,stroke:#333,stroke-width:1px
-    style Func fill:#bbdefb,stroke:#333,stroke-width:1px
+    style Control fill:#e3f2fd,stroke:#333,stroke-width:1px
+    style Provider fill:#e8f5e9,stroke:#333,stroke-width:1px
+    style Platform fill:#fff3e0,stroke:#333,stroke-width:1px
+    style Adapter fill:#bbdefb,stroke:#333,stroke-width:1px
 ```
 
 Project docs: [spec](docs/spec.md), [requirements](docs/requirements.md), [architecture](docs/architecture.md), [workflow spec](docs/workflow-spec.md), [security](docs/security.md).
@@ -196,7 +162,3 @@ The platform defaults to free/low-cost tiers where available and calls out unavo
 - **GCP**: Cloud Functions/Firestore/Cloud Logging/Cloud Build free allowances, Workflows free tier/low-cost steps, Vertex AI/Agent Engine usage-based; use small Gemini/low quota dev settings.
 
 See cloud BOM docs for exact limits and paid-risk controls.
-
-## Current status
-
-This repo contains the shared control plane/UI plus provider-native Azure, AWS, and GCP implementations, with each cloud's assets isolated under `cloud/<provider>/`. Runtime execution requires real cloud resources and credentials configured in `.env`; the code paths are real SDK/API integrations, not simulations. For GCP, prefer gcloud CLI/ADC (`gcloud auth application-default login`); `GCP_CREDENTIALS_FILE` is optional. Start with [cloud/README.md](cloud/README.md) to find the right cloud folder.
