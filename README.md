@@ -1,4 +1,4 @@
-# Agent Flow Platform
+# Agentic Workflows with HITL - Playground App
 
 Multi-cloud, declarative agentic workflow platform with a **single shared UI/control plane** and **provider-native execution** on **Azure, AWS, and GCP**.
 
