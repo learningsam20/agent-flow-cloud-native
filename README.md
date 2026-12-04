@@ -84,11 +84,11 @@ npm run dev -- --port ${WEBAPP_FRONTEND_PORT:-5748}
 
 Each cloud is self-contained. Start with that cloud's landing README, which follows the same sections: best-fit services, architecture, docs, and assets.
 
-| Cloud | Landing README | Tech | BOM | Deployment | Security | Setup |
+| Cloud | README | Tech | BOM | Deployment | Security | Setup |
 |---|---|---|---|---|---|---|
-| Azure | [cloud/azure/README.md](cloud/azure/README.md) | [tech](cloud/azure/docs/tech.md) | [bom](cloud/azure/docs/bom.md) | [deployment](cloud/azure/docs/deployment.md) | [security](cloud/azure/docs/security.md) | [setup](cloud/azure/docs/setup.md) |
-| AWS | [cloud/aws/README.md](cloud/aws/README.md) | [tech](cloud/aws/docs/tech.md) | [bom](cloud/aws/docs/bom.md) | [deployment](cloud/aws/docs/deployment.md) | [security](cloud/aws/docs/security.md) | [setup](cloud/aws/docs/setup.md) |
-| GCP | [cloud/gcp/README.md](cloud/gcp/README.md) | [tech](cloud/gcp/docs/tech.md) | [bom](cloud/gcp/docs/bom.md) | [deployment](cloud/gcp/docs/deployment.md) | [security](cloud/gcp/docs/security.md) | [setup](cloud/gcp/docs/setup.md) |
+| Azure | [README](cloud/azure/README.md) | [tech](cloud/azure/docs/tech.md) | [bom](cloud/azure/docs/bom.md) | [deployment](cloud/azure/docs/deployment.md) | [security](cloud/azure/docs/security.md) | [setup](cloud/azure/docs/setup.md) |
+| AWS | [README](cloud/aws/README.md) | [tech](cloud/aws/docs/tech.md) | [bom](cloud/aws/docs/bom.md) | [deployment](cloud/aws/docs/deployment.md) | [security](cloud/aws/docs/security.md) | [setup](cloud/aws/docs/setup.md) |
+| GCP | [README](cloud/gcp/README.md) | [tech](cloud/gcp/docs/tech.md) | [bom](cloud/gcp/docs/bom.md) | [deployment](cloud/gcp/docs/deployment.md) | [security](cloud/gcp/docs/security.md) | [setup](cloud/gcp/docs/setup.md) |
 
 Comparative summary of how each provider implements the core capabilities:
 
